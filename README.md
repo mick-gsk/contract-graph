@@ -1,30 +1,47 @@
 # contract-graph
 
-[![CI](https://github.com/mick-gsk/contract-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/mick-gsk/contract-graph/actions/workflows/ci.yml)
-[![Coverage](https://codecov.io/gh/mick-gsk/contract-graph/branch/master/graph/badge.svg)](https://codecov.io/gh/mick-gsk/contract-graph)
-![PyPI Ready](https://img.shields.io/badge/pypi-ready-blue)
+Check whether your TypeScript client still matches your Python API without starting
+either service. For example, a backend can add a field that the frontend never reads,
+or a client can expect a string where the server sends a number.
 
-Cross-boundary contract intelligence for fullstack codebases.
+## Find a mismatch in the sample app
 
-`contract-graph` statically analyzes your repository to detect drift between backend contracts
-(Pydantic/FastAPI) and frontend contracts (TypeScript interfaces/types) before runtime incidents happen.
-
-## Quickstart
+Use Git and Python 3.11+. Run these commands in Bash. In Windows PowerShell,
+replace the activation line with `.venv\Scripts\Activate.ps1`.
 
 ```bash
-uv sync --extra dev
-uv run contract-graph init --preset fullstack
-uv run contract-graph analyze
-uv run contract-graph check --fail-on high
+git clone https://github.com/mick-gsk/contract-graph.git
+cd contract-graph
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+contract-graph analyze --root tests/fixtures/fullstack_basic --config tests/fixtures/fullstack_basic/contract-graph.yaml --format json --output sample.json
 ```
 
-Expected behavior:
+Open `sample.json` and search for `match_mode`. The [Python model](tests/fixtures/fullstack_basic/backend/models.py)
+defines the field, but the [TypeScript client](tests/fixtures/fullstack_basic/frontend/types.ts) omits it.
+Both files belong to a deliberately inconsistent test case.
+
+## Check your own repository
+
+From the root of your application, generate a configuration if you don't already
+have one. Adjust the provider and consumer paths in `contract-graph.yaml` to match
+your source directories. On Windows, set `$env:PYTHONUTF8 = "1"` in PowerShell
+if the terminal cannot print Unicode.
+
+```bash
+contract-graph init --preset fullstack
+contract-graph analyze
+contract-graph check --fail-on high
+```
+
+The CI check uses these exit codes:
 
 - Exit code `0`: no findings above threshold.
 - Exit code `1`: findings matched the configured fail threshold.
 - Exit code `2`: configuration or runtime input error.
 
-## Core Concept
+## How it works
 
 `contract-graph` builds a directed graph from cross-boundary artifacts.
 
